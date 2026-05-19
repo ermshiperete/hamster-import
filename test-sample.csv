@@ -1,0 +1,3 @@
+"Project","Client","Description","Task","Kiosk","User","Group","Email","Tags","Start Date","Start Time","End Date","End Time","Duration (h)","Duration (decimal)","Date of creation"
+"Development","Project-1","Move .js test to typescript","Web","","Joe Doe","","joe_doe@example.com","","04/30/2026","15:22","04/30/2026","20:02","4:40","4.67","04/30/2026"
+"Code Review","Project-1","Code review","","","Joe Doe","","joe_doe@example.com","","04/30/2026","14:45","04/30/2026","15:23","0:38","0.63","04/30/2026"
