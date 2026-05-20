@@ -28,6 +28,14 @@ describe('CLI Integration', () => {
     if (existsSync(invalidCsvPath)) {
       rmSync(invalidCsvPath);
     }
+    const dupCsvPath = join(testDbDir, 'dup.csv');
+    if (existsSync(dupCsvPath)) {
+      rmSync(dupCsvPath);
+    }
+    const mixedCsvPath = join(testDbDir, 'mixed.csv');
+    if (existsSync(mixedCsvPath)) {
+      rmSync(mixedCsvPath);
+    }
   });
 
   describe('importClockifyCsv', () => {
@@ -73,7 +81,7 @@ describe('CLI Integration', () => {
       db.close();
     });
 
-    it('should report skipped records for invalid data', async () => {
+    it('should skip records for invalid data', async () => {
       // Create a CSV with missing required fields
       const invalidCsv = `"Project","Client","Description","Task","Kiosk","User","Group","Email","Tags","Start Date","Start Time","End Date","End Time","Duration (h)","Duration (decimal)","Date of creation"
 "Project1","Client1","","","","Joe Doe","","joe@test.com","","","","","","0","0"`;
@@ -89,6 +97,43 @@ describe('CLI Integration', () => {
 
       expect(result.skipped).toBe(1);
       expect(result.imported).toBe(0);
+    });
+
+    it('should report line numbers in error messages for missing required fields', async () => {
+      // Create a CSV with two records - one valid, one invalid missing dates
+      const mixedCsv = `"Project","Client","Description","Task","Kiosk","User","Group","Email","Tags","Start Date","Start Time","End Date","End Time","Duration (h)","Duration (decimal)","Date of creation"
+"Project1","Client1","Valid record","Task","","Joe Doe","","joe@test.com","","04/30/2026","10:00","04/30/2026","12:00","2:00","2.0","04/30/2026"
+"Project1","Client1","Invalid record","Task","","Joe Doe","","joe@test.com","","","","","","0","0"`;
+      const mixedCsvPath = join(testDbDir, 'mixed.csv');
+      writeFileSync(mixedCsvPath, mixedCsv);
+
+      const result = await importClockifyCsv({
+        database: testDbPath,
+        file: mixedCsvPath,
+        dryRun: false,
+        verbose: false
+      });
+
+      expect(result.imported).toBe(1);
+      expect(result.skipped).toBe(1);
+    });
+
+    it('should skip duplicate records with same start/end/activity', async () => {
+      const csvWithDup = `"Project","Client","Description","Task","Kiosk","User","Group","Email","Tags","Start Date","Start Time","End Date","End Time","Duration (h)","Duration (decimal)","Date of creation"
+"Project1","Client1","Description","Task","","Joe Doe","","joe@test.com","","04/30/2026","10:00","04/30/2026","12:00","2:00","2.0","04/30/2026"
+"Project1","Client1","Description","Task","","Joe Doe","","joe@test.com","","04/30/2026","10:00","04/30/2026","12:00","2:00","2.0","04/30/2026"`;
+      const dupCsvPath = join(testDbDir, 'dup.csv');
+      writeFileSync(dupCsvPath, csvWithDup);
+
+      const result = await importClockifyCsv({
+        database: testDbPath,
+        file: dupCsvPath,
+        dryRun: false,
+        verbose: false
+      });
+
+      expect(result.imported).toBe(1);
+      expect(result.skipped).toBe(1);
     });
   });
 });

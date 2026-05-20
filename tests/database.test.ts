@@ -1,5 +1,5 @@
 import Database from 'better-sqlite3';
-import { initializeDb, getOrCreateCategory, getOrCreateActivity, getOrCreateTag, insertFact } from '../src/database';
+import { initializeDb, getOrCreateCategory, getOrCreateActivity, getOrCreateTag, insertFact, findDuplicateFact, transaction } from '../src/database';
 import { HamsterFact } from '../src/types';
 
 describe('Database Operations', () => {
@@ -275,6 +275,79 @@ describe('Database Operations', () => {
       const tagLinksStmt = db.prepare('SELECT COUNT(*) as count FROM fact_tags WHERE fact_id = ?');
       const countRow = tagLinksStmt.get(factId) as { count: number } | undefined;
       expect(countRow?.count).toBe(0);
+    });
+  });
+
+  describe('findDuplicateFact', () => {
+    it('should return fact id if duplicate exists', () => {
+      // Arrange: Insert a category, activity, and fact
+      const categoryId = getOrCreateCategory(db, 'Test Category');
+      const activityId = getOrCreateActivity(db, 'Test Activity', categoryId, undefined);
+      const startTime = '2026-04-30 15:22:00';
+      const endTime = '2026-04-30 20:02:00';
+      const fact: HamsterFact = {
+        activity_id: activityId,
+        start_time: startTime,
+        end_time: endTime,
+        description: 'Test fact'
+      };
+      insertFact(db, fact, []);
+
+      // Act: Check for duplicate
+      const duplicateId = findDuplicateFact(db, activityId, startTime, endTime);
+
+      // Assert
+      expect(duplicateId).toBeGreaterThan(0);
+    });
+
+    it('should return undefined if no duplicate exists', () => {
+      // Arrange: Insert a category and activity but no fact
+      const categoryId = getOrCreateCategory(db, 'Test Category');
+      const activityId = getOrCreateActivity(db, 'Test Activity', categoryId, undefined);
+      const startTime = '2026-04-30 15:22:00';
+      const endTime = '2026-04-30 20:02:00';
+
+      // Act: Check for duplicate
+      const duplicateId = findDuplicateFact(db, activityId, startTime, endTime);
+
+      // Assert
+      expect(duplicateId).toBeUndefined();
+    });
+  });
+
+  describe('transaction', () => {
+    it('should execute function within a transaction', () => {
+      // Arrange: Track if function was called
+      let called = false;
+
+      // Act: Execute transaction
+      const result = transaction(db, () => {
+        called = true;
+        return 'test result';
+      });
+
+      // Assert
+      expect(called).toBe(true);
+      expect(result).toBe('test result');
+    });
+
+    it('should rollback on error', () => {
+      let categoryId: number | undefined;
+      const initialCount = db.prepare('SELECT COUNT(*) as count FROM categories').get() as { count: number };
+
+      // Act: Try to insert within a transaction that throws
+      try {
+        transaction(db, () => {
+          categoryId = getOrCreateCategory(db, 'Transaction Test');
+          throw new Error('Simulated error');
+        });
+      } catch (e) {
+        // Expected
+      }
+
+      // Assert: The transaction should have been rolled back
+      const finalCount = db.prepare('SELECT COUNT(*) as count FROM categories').get() as { count: number };
+      expect(finalCount.count).toBe(initialCount.count);
     });
   });
 });

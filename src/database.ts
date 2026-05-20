@@ -165,6 +165,38 @@ export function getOrCreateTag(db: Database.Database, name: string): number {
 }
 
 /**
+ * Executes a function within a transaction.
+ * @param db Database instance
+ * @param fn Function to execute within the transaction
+ * @returns Return value of the function
+ */
+export function transaction<T>(db: Database.Database, fn: () => T): T {
+  const tx = db.transaction(fn);
+  return tx();
+}
+
+/**
+ * Checks if a fact with the same start/end/activity already exists.
+ * @param db Database instance
+ * @param activityId Activity ID
+ * @param startTime Start time
+ * @param endTime End time
+ * @returns Fact ID if duplicate exists, undefined otherwise
+ */
+export function findDuplicateFact(
+  db: Database.Database,
+  activityId: number,
+  startTime: string,
+  endTime: string
+): number | undefined {
+  const stmt = db.prepare(
+    'SELECT id FROM facts WHERE activity_id = ? AND start_time = ? AND end_time = ?'
+  );
+  const row = stmt.get(activityId, startTime, endTime) as { id: number } | undefined;
+  return row?.id;
+}
+
+/**
  * Inserts a fact (time entry) and links it to tags.
  * @param db Database instance
  * @param fact Fact object containing activity_id, start_time, end_time, and description
