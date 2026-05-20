@@ -6,19 +6,19 @@ Import Clockify CSV exports into Hamster SQLite database.
 
 ```bash
 npm install
+npm run build
 ```
 
 ## Usage
 
 ```bash
-# Basic import
-npx ts-node src/index.ts -d /path/to/hamster.db -f clockify-export.csv
+hamster-import -d /path/to/hamster.db -f clockify-export.csv
 
 # Dry run (validate without importing)
-npx ts-node src/index.ts -d /path/to/hamster.db -f clockify-export.csv --dry-run
+hamster-import -d /path/to/hamster.db -f clockify-export.csv --dry-run
 
 # Verbose output
-npx ts-node src/index.ts -d /path/to/hamster.db -f clockify-export.csv --verbose
+hamster-import -d /path/to/hamster.db -f clockify-export.csv --verbose
 ```
 
 ## CLI Options
@@ -32,28 +32,33 @@ npx ts-node src/index.ts -d /path/to/hamster.db -f clockify-export.csv --verbose
 
 ## Field Mapping
 
-| Clockify | Hamster | Notes |
-|----------|---------|-------|
-| Project | category.name | Created if not exists |
-| Description | facts.description | |
-| Task | activity.name | If empty, use Project name; Created if not exists |
-| Start Date/Start Time | facts.start_time | Combined to datetime |
-| End Date/End time | facts.end_time | Combined to datetime |
-| Tags | fact_tags via tags | Parsed from comma-separated values |
+| Clockify              | Hamster            | Notes                                             |
+|-----------------------|--------------------|---------------------------------------------------|
+| Project               | category.name      | Created if not exists                             |
+| Description           | facts.description  |                                                   |
+| Task                  | activity.name      | If empty, use Project name; Created if not exists |
+| Start Date/Start Time | facts.start_time   | Combined to datetime                              |
+| End Date/End time     | facts.end_time     | Combined to datetime                              |
+| Tags                  | fact_tags via tags | Parsed from comma-separated values                |
 
 **Special Case**: If Clockify entry has Project but no Task:
+
 - Activity is created with Project name
 - Category is set to "Unsorted"
 
 ## Database Location
 
 Hamster database locations vary by installation:
+
 - Linux: `~/.local/share/hamster-time-tracker/hamster.db` or `~/.var/app/org.gnome.Hamster/hamster/hamster.db`
 - macOS: `~/Library/Application Support/hamster/hamster.db`
 
 ## Development
 
 ```bash
+# Build TypeScript to JavaScript
+npm run build
+
 # Run tests
 npm test
 
